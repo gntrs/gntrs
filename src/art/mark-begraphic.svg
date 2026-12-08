@@ -1,0 +1,13 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- The ROUNDED SQUARE brand container, geometry copied verbatim from
+     src/app/icon.svg: rx=9.6 = 30% of the 32-unit box, the same 30% the
+     brand-logo.png tiles are re-rounded to in CSS (36px -> 11, 30px -> 9,
+     26px -> 8, 24px -> 7). This exists because public/brand-icon.svg draws the
+     mark on a full <circle> and the founder ruled on 2026-08-19 that the circle
+     container must not appear anywhere. Do NOT round this to a circle, and do
+     not let it drift from src/app/icon.svg - they are the same shape. -->
+<rect width="32" height="32" rx="9.6" fill="#11ACFF"/>
+<path d="M25.3456 23.7601C28.6836 18.4183 27.0591 11.3819 21.7172 8.04392C16.3754 4.70596 9.33897 6.33043 6.001 11.6723" stroke="white" stroke-width="1.62712" stroke-linecap="round"/>
+<path d="M23.6572 22.7506C26.4322 18.3096 25.0817 12.4598 20.6407 9.6848C16.1997 6.90977 10.35 8.26029 7.57496 12.7013" stroke="white" stroke-width="1.62712" stroke-linecap="round"/>
+<path d="M18.2009 18.6429L20.2705 19.9089C20.6867 20.1796 20.9805 20.6044 21.0886 21.0908C21.1967 21.5772 21.1105 22.0868 20.8486 22.5099C20.5866 22.933 20.1698 23.2357 19.688 23.3528C19.2063 23.4699 18.698 23.392 18.2728 23.1359L16.4082 21.8812V24.0202C16.4082 24.4955 16.2204 24.9515 15.8861 25.2876C15.5518 25.6238 15.0984 25.8126 14.6257 25.8126C14.1529 25.8126 13.6995 25.6238 13.3652 25.2876C13.0309 24.9515 12.8431 24.4955 12.8431 24.0202V21.9177L10.9785 23.1353C10.5533 23.3914 10.0451 23.4693 9.56328 23.3522C9.0815 23.2351 8.66473 22.9324 8.40276 22.5093C8.1408 22.0862 8.05459 21.5766 8.16272 21.0902C8.27085 20.6038 8.56466 20.1796 8.98085 19.9089L11.0504 18.6429L8.98085 17.3768C8.56466 17.1062 8.27085 16.682 8.16272 16.1956C8.05459 15.7092 8.1408 15.1995 8.40276 14.7764C8.66473 14.3533 9.0815 14.0507 9.56328 13.9336C10.0451 13.8165 10.5533 13.8944 10.9785 14.1505L12.8431 15.4094L18.2009 18.6429Z" fill="white"/>
+</svg>
