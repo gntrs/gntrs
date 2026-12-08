@@ -7,7 +7,7 @@
 // below, so the gap between rows is the same everywhere.
 //
 // the guides, measured on ink in the rendered png, not on svg numbers:
-// - every card has one inset on all four sides: 56 on the desktop sheets, 44 on the phone sheets.
+// - every card has one inset on all four sides: 40 on the desktop sheets, 44 on the phone sheets.
 // - text starts on the left inset by its ink (LSB below takes the glyph side bearings out).
 // - the prints in the hero and workflow are one size and one turn, so their ink boxes are the same,
 //   stand on one axis and touch the top, right and bottom insets.
@@ -28,7 +28,7 @@ const THEMES = {
 };
 
 const SHEET = 1200;
-const IN = { desk: 56, phone: 44 };   // the one inset, per sheet size
+const IN = { desk: 40, phone: 44 };   // the one inset, per sheet size
 // github scales a desktop sheet by 846/1200 and leaves 5 css px under every row of pictures. a phone
 // column is 308 wide: the 600 sheets scale by .513, the 400 card sheets by .257. the space under a sheet
 // and the gutter between cards are set so rows and cards land on one gap: 17 css px on a desktop, 12 on a phone
@@ -76,35 +76,25 @@ function print(t, href, cx, cy, pw, ph, turn, cls = '', id = '') {
   return `<g transform="translate(${r1(cx)} ${r1(cy)})"><g${cls ? ` class="${cls}"` : ''} transform="rotate(${turn})"><rect x="${-pw / 2 - e}" y="${-ph / 2 - e}" width="${pw + e * 2}" height="${ph + e * 2}" rx="4" fill="${t.edge}" stroke="${t.line}"/>${pic}</g></g>`;
 }
 // the print size per sheet: desktop fills the card height between the insets, phone a fixed 4:5
-const PRINT = { desk: { pw: 242, ph: 302.5 }, phone: { pw: 216, ph: 270 } };
+const PRINT = { desk: { pw: 141.5, ph: 177 }, phone: { pw: 190, ph: 237.5 } };
 
 // ------------------------------------------------------------------ the hero
-// his line, a bar that walks from one Love to the next. the prints shuffle like the hero's stack on the site.
+// his line, still. the prints shuffle like the hero's stack on the site.
 const ROWS = [['find what you ', 'Love', ','], ['Love', ' what you do,'], ['and do what you ', 'Love']];
 const PRINTS = ['goofy', 'pout', 'finger', 'pull'];
 
 function rows(t, x, y0, size, lead) {
-  let out = '', n = 0;
+  let out = '';
   ROWS.forEach((row, r) => {
     let cx = lx(x, row[0], size, 'd');
     const y = y0 + r * lead;
     for (const seg of row) {
       const w = width(seg, size);
-      if (seg === 'Love') {
-        // a bar under the word, walking from one Love to the next
-        const k = n++, bh = r1(size * 0.085);
-        out += `<text class="d" x="${r1(cx)}" y="${y}" font-size="${size}" fill="${t.i}">Love</text>
-<rect class="love l${k}" x="${r1(cx + size * 0.04)}" y="${r1(y + size * 0.13)}" width="${r1(w - size * 0.06)}" height="${bh}" rx="${r1(bh / 2)}" fill="${t.i}"/>`;
-      } else {
-        out += `<text class="d" x="${r1(cx)}" y="${y}" font-size="${size}" fill="${t.i}" xml:space="preserve">${esc(seg)}</text>`;
-      }
+      out += `<text class="d" x="${r1(cx)}" y="${y}" font-size="${size}" fill="${t.i}" xml:space="preserve">${esc(seg)}</text>`;
       cx += w;
     }
   });
-  const css = `.love{opacity:0;animation:love 7.2s cubic-bezier(.22,1,.36,1) infinite}.l0{opacity:1}
-.l1{animation-delay:2.4s}.l2{animation-delay:4.8s}
-@keyframes love{0%{opacity:0}4%{opacity:1}30%{opacity:1}34%{opacity:0}100%{opacity:0}}`;
-  return { out, css };
+  return { out, css: '' };
 }
 
 function stack(t, cx, cy, pw, ph) {
@@ -119,28 +109,28 @@ function stack(t, cx, cy, pw, ph) {
 }
 
 // the desktop hero and workflow: one height, the print column on the right inset
-const H = 455;
+const H = 280;
 const deskPrint = () => {
   const { pw, ph } = PRINT.desk, r = reach(pw, ph);
   return { pw, ph, cx: SHEET - IN.desk - r.x, cy: H / 2, left: SHEET - IN.desk - 2 * r.x };
 };
-const phonePrint = () => { const { pw, ph } = PRINT.phone, r = reach(pw, ph); return { pw, ph, cx: 300, ry: r.y }; };
+const phonePrint = () => { const { pw, ph } = PRINT.phone, r = reach(pw, ph); return { pw, ph, cx: IN.phone + r.x, ry: r.y }; };
 
 function hero(t, phone) {
   const label = 'Gintaras Žilinskas, gince, 17, vilnius. find what you Love, Love what you do, and do what you Love.';
   const name = 'Gintaras Žilinskas', meta = 'gince, 17, vilnius';
   if (!phone) {
     const P = IN.desk, p = deskPrint();
-    const nameY = P + CAP * 24;                          // the G's top on the top inset
-    const r = rows(t, P, H - P - 160, 66, 80);           // the last row's baseline on the bottom inset
+    const nameY = P + CAP * 20;                          // the G's top on the top inset
+    const r = rows(t, P, H - P - 96, 40, 48);           // the last row's baseline on the bottom inset
     const s = stack(t, p.cx, p.cy, p.pw, p.ph);
     return sheet(SHEET, H, t, `<style>${r.css}${s.css}</style>
-<text class="t" x="${r1(lx(P, name, 24, 't'))}" y="${r1(nameY)}" font-size="24" fill="${t.i}">${name}</text>
-<text class="t" x="${r1(lx(P, meta, 20, 't'))}" y="${r1(nameY + 32)}" font-size="20" fill="${t.i2}">${meta}</text>
+<text class="t" x="${r1(lx(P, name, 20, 't'))}" y="${r1(nameY)}" font-size="20" fill="${t.i}">${name}</text>
+<text class="t" x="${r1(lx(P, meta, 17, 't'))}" y="${r1(nameY + 26)}" font-size="17" fill="${t.i2}">${meta}</text>
 ${r.out}
 ${s.out}`, label, { gap: GAP.desk, rx: RAD.desk });
   }
-  const W = 600, P = IN.phone, p = phonePrint(), GROUP = 40;
+  const W = 600, P = IN.phone, p = phonePrint(), GROUP = 32;
   const nameY = P + CAP * 24, metaY = nameY + 32;
   const printTop = metaY + 0.2 * 20 + GROUP;            // below the descender of the meta line
   const rowsY = printTop + 2 * p.ry + GROUP + ASC * 46;
@@ -182,19 +172,19 @@ function workflow(t, phone) {
   const cook = art('salt-cook.jpg', 'image/jpeg');
   const title = 'workflow', line = 'let him (agent) /cook';
   if (!phone) {
-    const P = IN.desk, p = deskPrint(), TS = 150, FS = 26;
+    const P = IN.desk, p = deskPrint(), TS = 126, FS = 18, LS = 23;
     // title, line and chain are one block, centred on the marmot's middle: the k and f tops to the pills' bottoms
-    const lStep = 58, cStep = 0.2 * 32 + 26 + FS * PILL_H * PILL_UP;
+    const lStep = 46, cStep = 0.2 * LS + 23.2 + FS * PILL_H * PILL_UP;
     const block = ASC * TS + lStep + cStep + FS * PILL_H * (1 - PILL_UP);
     const tY = p.cy - block / 2 + ASC * TS, lY = tY + lStep, cY = lY + cStep;
     const c = chain(t, P, cY, FS);
     return sheet(SHEET, H, t, `<style>${c.css}</style>
 <text class="d" x="${r1(lx(P, title, TS, 'd'))}" y="${r1(tY)}" font-size="${TS}" fill="${t.i}">${title}</text>
-<text class="t" x="${r1(lx(P, line, 32, 't'))}" y="${r1(lY)}" font-size="32" fill="${t.i2}">${esc(line)}</text>
+<text class="t" x="${r1(lx(P, line, LS, 't'))}" y="${r1(lY)}" font-size="${LS}" fill="${t.i2}">${esc(line)}</text>
 ${c.out}
 ${print(t, cook, p.cx, p.cy, p.pw, p.ph, TURN)}`, label, { gap: GAP.desk, rx: RAD.desk });
   }
-  const W = 600, P = IN.phone, p = phonePrint(), GROUP = 40, TS = 100, FS = 23;
+  const W = 600, P = IN.phone, p = phonePrint(), GROUP = 32, TS = 100, FS = 23;
   const tY = P + 2 * p.ry + GROUP + ASC * TS;
   const lY = tY + 50;
   const cY = lY + 0.2 * 30 + 28 + FS * PILL_H * PILL_UP;
@@ -210,9 +200,9 @@ ${c.out}`, label, { gap: GAP.phone, rx: RAD.phone });
 // ------------------------------------------------------------------ based collective, beGraphic, Timo: three equal cards
 // one frame for the three, a paper edge like the prints: each holds its logo in its own colors on the paper (logo: its width over the tile height, so the two read the same size)
 export const JOBS = [
-  { id: 'based', href: 'https://basedcollective.ai', title: 'based collective', phone: ['based', 'collective'], lines: ['did some work.', 'everywhere'], logo: 0.66 },
-  { id: 'begraphic', href: 'https://begraphic.dev', title: 'beGraphic', phone: ['beGraphic'], lines: ['deving...', 'cooking...', 'creating...'], logo: 0.52 },
-  { id: 'timo', href: 'https://timohelps.com', title: 'Timo', phone: ['Timo'], lines: ['ai speech companion for kids', 'my own app, still has', 'paying users'], logo: 0.52 },
+  { id: 'based', href: 'https://basedcollective.ai', title: 'based collective', phone: ['based', 'collective'], lines: ['cooking in a team.'], logo: 0.66 },
+  { id: 'begraphic', href: 'https://begraphic.dev', title: 'beGraphic', phone: ['beGraphic'], lines: ['deving... cooking... creating...'], logo: 0.52 },
+  { id: 'timo', href: 'https://timohelps.com', title: 'Timo', phone: ['Timo'], lines: ['ai speech companion for kids', 'my own app, still has paying users'], logo: 0.52 },
 ];
 
 // each card's logo in its own colors, centred in a box of side s at (x + s/2, cy)
@@ -235,32 +225,31 @@ function job(t, j, k, phone) {
   // where this card's box sits inside its 400 wide sheet, so the three boxes are equal and one gap apart
   const g = GUTTER[size], bw = (SHEET - 2 * g) / 3;
   const bx = k * (bw + g) - k * (SHEET / 3);
-  // phone cards draw at .257: 12 css px of title is 46.8 here. the inset is the widest that still fits the
-  // widest phone title line (beGraphic) at that size, 20 css px, near the big cards' 22
-  const PT = 46.8, LONGEST = Math.max(...JOBS.flatMap((o) => o.phone.map((l) => width(l, PT))));
-  const P = phone ? Math.floor((bw - LONGEST) / 2) : IN.desk, x = bx + P;
+  // phone cards draw at .257. one inset of 28 (7 css px), and one title size for the three: the biggest
+  // that puts the longest title (based collective) on one line, so no card has a second line or a dead bottom
+  const PP = 28, PT = phone ? Math.floor((bw - 2 * PP) / Math.max(...JOBS.map((o) => width(o.title, 1))) * 10) / 10 : 0;
+  const P = phone ? PP : IN.desk, x = bx + P;
   // the paper edge: 11 here is 7.8 css px on a desktop, like the prints; on the phone as thick as fits
-  const S = bw - P * 2, SH = S * 3 / 4, e = phone ? 10 : 11;
+  const S = bw - P * 2, SH = phone ? S * 3 / 4 : S * 0.4, e = phone ? 10 : 11;
+  const LG = phone ? 1.2 : 1.25;   // the short desktop tile carries a bigger share of logo
   // the picture: paper edge outside the crop box, so the box itself sits on the insets
   const pic = `<rect x="${r1(x)}" y="${P}" width="${r1(S)}" height="${r1(SH)}" rx="${phone ? 8 : 4}" fill="${t.edge}" stroke="${t.line}"/>
 ${j.logo
-    ? `${mark(j.id, x + S / 2 - SH * j.logo / 2, P + SH / 2, r1(SH * j.logo))}`
+    ? `${mark(j.id, x + S / 2 - SH * j.logo * LG / 2, P + SH / 2, r1(SH * j.logo * LG))}`
     : `<clipPath id="c"><rect x="${r1(x + e)}" y="${P + e}" width="${r1(S - 2 * e)}" height="${r1(SH - 2 * e)}" rx="2"/></clipPath>
 <image href="${art(j.pic, 'image/jpeg')}" x="${r1(x + e)}" y="${P + e}" width="${r1(S - 2 * e)}" height="${r1(SH - 2 * e)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c)"/>`}`;
   let body, h;
   if (phone) {
-    // one title size for the three, tops aligned; the card is tall enough for the longest (two lines)
-    const LEAD = 52, lines = Math.max(...JOBS.map((o) => o.phone.length));
-    const y = P + SH + 36 + ASC * PT;
-    h = y + (lines - 1) * LEAD + P;
+    const y = P + SH + 26 + ASC * PT;
+    h = y + 0.22 * PT + P;   // the descender of the p in beGraphic sits on the bottom inset
     body = `${pic}
-${j.phone.map((l, n) => `<text class="d" x="${r1(lx(x, l, PT, 'd'))}" y="${r1(y + n * LEAD)}" font-size="${PT}" fill="${t.i}">${esc(l)}</text>`).join('')}`;
+<text class="d" x="${r1(lx(x, j.title, PT, 'd'))}" y="${r1(y)}" font-size="${PT}" fill="${t.i}">${esc(j.title)}</text>`;
   } else {
-    const TT = 38, y = P + SH + 40 + ASC * TT;
-    h = y + 38 + 27 * (Math.max(...JOBS.map((o) => o.lines.length)) - 1) + P;   // room for the longest, three lines
+    const TT = 30, y = P + SH + 28 + ASC * TT;
+    h = y + 30 + 23 * (Math.max(...JOBS.map((o) => o.lines.length)) - 1) + P;   // room for the longest, three lines
     body = `${pic}
 <text class="d" x="${r1(lx(x, j.title, TT, 'd'))}" y="${r1(y)}" font-size="${TT}" fill="${t.i}">${esc(j.title)}</text>
-${j.lines.map((l, n) => `<text class="t" x="${r1(lx(x, l, 19, 't'))}" y="${r1(y + 38 + n * 27)}" font-size="19" fill="${t.i2}">${esc(l)}</text>`).join('')}`;
+${j.lines.map((l, n) => `<text class="t" x="${r1(lx(x, l, 17, 't'))}" y="${r1(y + 30 + n * 23)}" font-size="17" fill="${t.i2}">${esc(l)}</text>`).join('')}`;
   }
   return sheet(SHEET / 3, h, t, body, `${j.title}: ${j.lines.join(' ')}`, { bx, bw, gap: phone ? 8 : GAP.desk, rx: phone ? RAD.card : RAD.desk });
 }
