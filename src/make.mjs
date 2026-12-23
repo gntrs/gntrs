@@ -88,11 +88,9 @@ const PRINTS = ['goofy', 'pout', 'finger', 'pull'];
 const rows = (t, x, y0, size, lead) => ROWS.map((row, r) =>
   `<text class="d" x="${r1(lx(x, row, size, 'd'))}" y="${r1(y0 + r * lead)}" font-size="${size}" fill="${t.i}">${esc(row)}</text>`).join('\n');
 
-// who he is, on one line: the name, then the rest quieter
-const who = (t, x, y, size) => {
-  const name = 'Gintaras Žilinskas', meta = 'gince, 17, vilnius';
-  return `<text class="t" x="${r1(lx(x, name, size, 't'))}" y="${r1(y)}" font-size="${size}" fill="${t.i}">${name}<tspan dx="${r1(size * 0.7)}" fill="${t.i2}">${meta}</tspan></text>`;
-};
+const NAME = 'Gintaras Žilinskas';
+const who = (t, x, y, size) =>
+  `<text class="t" x="${r1(lx(x, NAME, size, 't'))}" y="${r1(y)}" font-size="${size}" fill="${t.i}">${NAME}</text>`;
 
 function stack(t, cx, cy, pw, ph) {
   const defs = `<defs>${PRINTS.map((p, k) => `<image id="i${k}" href="${art(`stack-${p}-480.webp`, 'image/webp')}" x="${-pw / 2}" y="${-ph / 2}" width="${pw}" height="${ph}" preserveAspectRatio="xMidYMid slice"/>`).join('')}</defs>`;
@@ -114,7 +112,7 @@ const deskPrint = () => {
 const phonePrint = () => { const { pw, ph } = PRINT.phone, r = reach(pw, ph); return { pw, ph, cx: IN.phone + r.x, ry: r.y }; };
 
 function hero(t, phone) {
-  const label = 'Gintaras Žilinskas, gince, 17, vilnius. find what you Love, Love what you do, and do what you Love.';
+  const label = 'Gintaras Žilinskas. find what you Love, Love what you do, and do what you Love.';
   if (!phone) {
     const P = IN.desk, p = deskPrint();
     const s = stack(t, p.cx, p.cy, p.pw, p.ph);
@@ -191,10 +189,10 @@ ${c.out}`, label, { gap: GAP.phone, rx: RAD.phone });
 }
 
 // ------------------------------------------------------------------ based collective and Timo
-// three columns: based collective takes two, Timo one. one frame for both, a paper edge like the prints: each holds its logo in its own colors on the paper (logo: its width over the tile height, so the two read the same size)
+// three columns: based collective takes two, Timo one. one frame for both, a paper edge like the prints: each holds its logo in its own colors on the paper (logo: its width over the tile height. based's leaves the clear space its guidelines ask for, the height of its b)
 export const JOBS = [
-  { id: 'based', href: 'https://basedcollective.ai', title: 'based collective', cols: 2, lines: ['cooking in a team.'], logo: 0.84 },
-  { id: 'timo', href: 'https://timohelps.com', title: 'Timo', cols: 1, lines: ['ai speech companion for kids', 'my own app, still has paying users'], logo: 0.52 },
+  { id: 'based', href: 'https://basedcollective.ai', title: 'based collective', cols: 2, lines: ['cooking in a team.'], logo: 1.9 },
+  { id: 'timo', href: 'https://timohelps.com', title: 'Timo', cols: 1, lines: ['built an app, still has paying users', 'not working on it much'], logo: 0.52 },
 ];
 
 // each card's logo in its own colors, centred in a box of side s at (x + s/2, cy)
@@ -206,9 +204,9 @@ function mark(id, x, cy, s) {
     return `<clipPath id="m"><rect x="${r1(x)}" y="${r1(y)}" width="${s}" height="${s}" rx="${r1(s * 0.3)}"/></clipPath>
 <image href="${art('mark-timo.jpg', 'image/jpeg')}" x="${r1(x)}" y="${r1(y)}" width="${s}" height="${s}" clip-path="url(#m)"/>`;
   }
-  // based: the symbol, as wide as the box, on the box's middle
-  const h = s * 200 / 267;
-  return svgIn('mark-based.svg').replace(/<svg[^>]*>/, `<svg x="${r1(x)}" y="${r1(cy - h / 2)}" width="${s}" height="${r1(h)}" viewBox="0 0 267 200" fill="none">`);
+  // based: the full logo from basedcollective.ai/brand, untouched, centred in the box
+  const h = s * 199.36 / 918.27;
+  return svgIn('logo-based.svg').replace(/<svg[^>]*>/, `<svg x="${r1(x)}" y="${r1(cy - h / 2)}" width="${s}" height="${r1(h)}" viewBox="0 0 918.27 199.36">`).trim();
 }
 
 function job(t, j, k, phone) {
@@ -241,7 +239,7 @@ ${j.logo
 <text class="d" x="${r1(lx(x, j.title, TT, 'd'))}" y="${r1(y)}" font-size="${TT}" fill="${t.i}">${esc(j.title)}</text>
 ${j.lines.map((l, n) => `<text class="t" x="${r1(lx(x, l, 17, 't'))}" y="${r1(y + 30 + n * 23)}" font-size="17" fill="${t.i2}">${esc(l)}</text>`).join('')}`;
   }
-  return sheet(SHEET / 3 * j.cols, h, t, body, `${j.title}: ${j.lines.join(' ')}`, { bx, bw, gap: phone ? 8 : GAP.desk, rx: phone ? RAD.card : RAD.desk });
+  return sheet(SHEET / 3 * j.cols, h, t, body, `${j.title}: ${j.lines.join(', ')}`, { bx, bw, gap: phone ? 8 : GAP.desk, rx: phone ? RAD.card : RAD.desk });
 }
 
 // ------------------------------------------------------------------ write
