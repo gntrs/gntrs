@@ -2,8 +2,8 @@
 // run: node src/readme.mjs (it imports this)
 //
 // one grid. every picture is drawn on a 1200 wide sheet, so github scales them all by the same amount.
-// a row of three cards is three 400 wide sheets placed with no space between them: each card's box sits
-// inside its sheet so the three boxes come out equal and one gap apart. every sheet carries its own space
+// the last row is three 400 wide columns, a card takes one or two, with no space between the sheets: each
+// card's box sits inside its sheet so the boxes come out on the columns and one gap apart. every sheet carries its own space
 // below, so the gap between rows is the same everywhere.
 //
 // the guides, measured on ink in the rendered png, not on svg numbers:
@@ -36,8 +36,9 @@ const GAP = { desk: 17, phone: 14 };
 const GUTTER = { desk: 24, phone: 47 };
 const RAD = { desk: 20, phone: 20, card: 40 };   // the card sheets draw at half the phone scale, so twice the radius
 
-// left side bearing of a line's first glyph, in em, measured from the rendered ink
-const LSB = { d: { f: -0.015, L: 0.045, a: 0.015, w: 0.007, b: 0.03, T: 0 }, t: { G: 0.04, g: 0, l: 0.06, d: 0.02, a: 0.015, m: 0.03, c: 0.02, '/': 0 } };
+// left side bearing of a line's first glyph, in em, measured from the rendered ink.
+// f and L are set by eye from there: f's stem sits in behind its crossbar, so a flat L on the same edge looks hung out
+const LSB = { d: { f: 0.005, L: 0.022, a: 0.015, w: 0.007, b: 0.03, T: 0 }, t: { G: 0.04, g: 0, l: 0.06, d: 0.02, a: 0.015, m: 0.03, c: 0.02, '/': 0 } };
 const lx = (x, s, size, f) => x - (LSB[f][s[0]] ?? 0) * size;
 const ASC = 0.758;   // the top of l, k, f in allo d and t, in em, measured
 const CAP = 0.7275;  // cap height, from the font
@@ -80,22 +81,18 @@ const PRINT = { desk: { pw: 141.5, ph: 177 }, phone: { pw: 190, ph: 237.5 } };
 
 // ------------------------------------------------------------------ the hero
 // his line, still. the prints shuffle like the hero's stack on the site.
-const ROWS = [['find what you ', 'Love', ','], ['Love', ' what you do,'], ['and do what you ', 'Love']];
+// each row is one piece of text: split up, the browser loses the kerning and the word gaps come out uneven.
+const ROWS = ['find what you Love,', 'Love what you do,', 'and do what you Love'];
 const PRINTS = ['goofy', 'pout', 'finger', 'pull'];
 
-function rows(t, x, y0, size, lead) {
-  let out = '';
-  ROWS.forEach((row, r) => {
-    let cx = lx(x, row[0], size, 'd');
-    const y = y0 + r * lead;
-    for (const seg of row) {
-      const w = width(seg, size);
-      out += `<text class="d" x="${r1(cx)}" y="${y}" font-size="${size}" fill="${t.i}" xml:space="preserve">${esc(seg)}</text>`;
-      cx += w;
-    }
-  });
-  return { out, css: '' };
-}
+const rows = (t, x, y0, size, lead) => ROWS.map((row, r) =>
+  `<text class="d" x="${r1(lx(x, row, size, 'd'))}" y="${r1(y0 + r * lead)}" font-size="${size}" fill="${t.i}">${esc(row)}</text>`).join('\n');
+
+// who he is, on one line: the name, then the rest quieter
+const who = (t, x, y, size) => {
+  const name = 'Gintaras Žilinskas', meta = 'gince, 17, vilnius';
+  return `<text class="t" x="${r1(lx(x, name, size, 't'))}" y="${r1(y)}" font-size="${size}" fill="${t.i}">${name}<tspan dx="${r1(size * 0.7)}" fill="${t.i2}">${meta}</tspan></text>`;
+};
 
 function stack(t, cx, cy, pw, ph) {
   const defs = `<defs>${PRINTS.map((p, k) => `<image id="i${k}" href="${art(`stack-${p}-480.webp`, 'image/webp')}" x="${-pw / 2}" y="${-ph / 2}" width="${pw}" height="${ph}" preserveAspectRatio="xMidYMid slice"/>`).join('')}</defs>`;
@@ -118,29 +115,25 @@ const phonePrint = () => { const { pw, ph } = PRINT.phone, r = reach(pw, ph); re
 
 function hero(t, phone) {
   const label = 'Gintaras Žilinskas, gince, 17, vilnius. find what you Love, Love what you do, and do what you Love.';
-  const name = 'Gintaras Žilinskas', meta = 'gince, 17, vilnius';
   if (!phone) {
     const P = IN.desk, p = deskPrint();
-    const nameY = P + CAP * 20;                          // the G's top on the top inset
-    const r = rows(t, P, H - P - 96, 40, 48);           // the last row's baseline on the bottom inset
     const s = stack(t, p.cx, p.cy, p.pw, p.ph);
-    return sheet(SHEET, H, t, `<style>${r.css}${s.css}</style>
-<text class="t" x="${r1(lx(P, name, 20, 't'))}" y="${r1(nameY)}" font-size="20" fill="${t.i}">${name}</text>
-<text class="t" x="${r1(lx(P, meta, 17, 't'))}" y="${r1(nameY + 26)}" font-size="17" fill="${t.i2}">${meta}</text>
-${r.out}
+    // the G's top on the top inset, the last row's baseline on the bottom inset
+    return sheet(SHEET, H, t, `<style>${s.css}</style>
+${who(t, P, P + CAP * 20, 20)}
+${rows(t, P, H - P - 2 * 56, 48, 56)}
 ${s.out}`, label, { gap: GAP.desk, rx: RAD.desk });
   }
-  const W = 600, P = IN.phone, p = phonePrint(), GROUP = 32;
-  const nameY = P + CAP * 24, metaY = nameY + 32;
-  const printTop = metaY + 0.2 * 20 + GROUP;            // below the descender of the meta line
-  const rowsY = printTop + 2 * p.ry + GROUP + ASC * 46;
-  const h = rowsY + 2 * 58 + P;
-  const r = rows(t, P, rowsY, 46, 58), s = stack(t, p.cx, printTop + p.ry, p.pw, p.ph);
-  return sheet(W, h, t, `<style>${r.css}${s.css}</style>
-<text class="t" x="${r1(lx(P, name, 24, 't'))}" y="${r1(nameY)}" font-size="24" fill="${t.i}">${name}</text>
-<text class="t" x="${r1(lx(P, meta, 20, 't'))}" y="${r1(metaY)}" font-size="20" fill="${t.i2}">${meta}</text>
+  const W = 600, P = IN.phone, p = phonePrint(), GROUP = 32, RS = 54, LEAD = 64;
+  const whoY = P + CAP * 24;
+  const printTop = whoY + 0.2 * 24 + GROUP;             // below the descender of the name line
+  const rowsY = printTop + 2 * p.ry + GROUP + ASC * RS;
+  const h = rowsY + 2 * LEAD + P;
+  const s = stack(t, p.cx, printTop + p.ry, p.pw, p.ph);
+  return sheet(W, h, t, `<style>${s.css}</style>
+${who(t, P, whoY, 24)}
 ${s.out}
-${r.out}`, label, { gap: GAP.phone, rx: RAD.phone });
+${rows(t, P, rowsY, RS, LEAD)}`, label, { gap: GAP.phone, rx: RAD.phone });
 }
 
 // ------------------------------------------------------------------ workflow, the main thing
@@ -197,12 +190,11 @@ ${print(t, cook, p.cx, P + p.ry, p.pw, p.ph, -TURN)}
 ${c.out}`, label, { gap: GAP.phone, rx: RAD.phone });
 }
 
-// ------------------------------------------------------------------ based collective, beGraphic, Timo: three equal cards
-// one frame for the three, a paper edge like the prints: each holds its logo in its own colors on the paper (logo: its width over the tile height, so the two read the same size)
+// ------------------------------------------------------------------ based collective and Timo
+// three columns: based collective takes two, Timo one. one frame for both, a paper edge like the prints: each holds its logo in its own colors on the paper (logo: its width over the tile height, so the two read the same size)
 export const JOBS = [
-  { id: 'based', href: 'https://basedcollective.ai', title: 'based collective', phone: ['based', 'collective'], lines: ['cooking in a team.'], logo: 0.66 },
-  { id: 'begraphic', href: 'https://begraphic.dev', title: 'beGraphic', phone: ['beGraphic'], lines: ['deving... cooking... creating...'], logo: 0.52 },
-  { id: 'timo', href: 'https://timohelps.com', title: 'Timo', phone: ['Timo'], lines: ['ai speech companion for kids', 'my own app, still has paying users'], logo: 0.52 },
+  { id: 'based', href: 'https://basedcollective.ai', title: 'based collective', cols: 2, lines: ['cooking in a team.'], logo: 0.84 },
+  { id: 'timo', href: 'https://timohelps.com', title: 'Timo', cols: 1, lines: ['ai speech companion for kids', 'my own app, still has paying users'], logo: 0.52 },
 ];
 
 // each card's logo in its own colors, centred in a box of side s at (x + s/2, cy)
@@ -210,11 +202,10 @@ const svgIn = (f) => readFileSync(here(`src/art/${f}`), 'utf8').replace(/<\?xml[
 function mark(id, x, cy, s) {
   const y = cy - s / 2;
   if (id === 'timo') {
-    // the app icon from timohelps.com, rounded like beGraphic's
+    // the app icon from timohelps.com
     return `<clipPath id="m"><rect x="${r1(x)}" y="${r1(y)}" width="${s}" height="${s}" rx="${r1(s * 0.3)}"/></clipPath>
 <image href="${art('mark-timo.jpg', 'image/jpeg')}" x="${r1(x)}" y="${r1(y)}" width="${s}" height="${s}" clip-path="url(#m)"/>`;
   }
-  if (id === 'begraphic') return svgIn('mark-begraphic.svg').replace(/<svg[^>]*>/, `<svg x="${r1(x)}" y="${r1(y)}" width="${s}" height="${s}" viewBox="0 0 32 32" fill="none">`);
   // based: the symbol, as wide as the box, on the box's middle
   const h = s * 200 / 267;
   return svgIn('mark-based.svg').replace(/<svg[^>]*>/, `<svg x="${r1(x)}" y="${r1(cy - h / 2)}" width="${s}" height="${r1(h)}" viewBox="0 0 267 200" fill="none">`);
@@ -222,15 +213,14 @@ function mark(id, x, cy, s) {
 
 function job(t, j, k, phone) {
   const size = phone ? 'phone' : 'desk';
-  // where this card's box sits inside its 400 wide sheet, so the three boxes are equal and one gap apart
-  const g = GUTTER[size], bw = (SHEET - 2 * g) / 3;
-  const bx = k * (bw + g) - k * (SHEET / 3);
-  // phone cards draw at .257. one inset of 28 (7 css px), and one title size for the three: the biggest
-  // that puts the longest title (based collective) on one line, so no card has a second line or a dead bottom
-  const PP = 28, PT = phone ? Math.floor((bw - 2 * PP) / Math.max(...JOBS.map((o) => width(o.title, 1))) * 10) / 10 : 0;
+  // k is the column the card starts on. its box sits inside its sheet so the columns are equal and one gap apart
+  const g = GUTTER[size], col = (SHEET - 2 * g) / 3, bw = j.cols * col + (j.cols - 1) * g;
+  const bx = k * (col + g) - k * (SHEET / 3);
+  // phone cards draw at .257: one inset of 28 (7 css px), and a title of 19.5 css px
+  const PP = 28, PT = 76;
   const P = phone ? PP : IN.desk, x = bx + P;
   // the paper edge: 11 here is 7.8 css px on a desktop, like the prints; on the phone as thick as fits
-  const S = bw - P * 2, SH = phone ? S * 3 / 4 : S * 0.4, e = phone ? 10 : 11;
+  const S = bw - P * 2, one = col - P * 2, SH = phone ? one * 3 / 4 : one * 0.4, e = phone ? 10 : 11;
   const LG = phone ? 1.2 : 1.25;   // the short desktop tile carries a bigger share of logo
   // the picture: paper edge outside the crop box, so the box itself sits on the insets
   const pic = `<rect x="${r1(x)}" y="${P}" width="${r1(S)}" height="${r1(SH)}" rx="${phone ? 8 : 4}" fill="${t.edge}" stroke="${t.line}"/>
@@ -241,17 +231,17 @@ ${j.logo
   let body, h;
   if (phone) {
     const y = P + SH + 26 + ASC * PT;
-    h = y + 0.22 * PT + P;   // the descender of the p in beGraphic sits on the bottom inset
+    h = y + 0.22 * PT + P;   // the descender of a letter would sit on the bottom inset
     body = `${pic}
 <text class="d" x="${r1(lx(x, j.title, PT, 'd'))}" y="${r1(y)}" font-size="${PT}" fill="${t.i}">${esc(j.title)}</text>`;
   } else {
     const TT = 30, y = P + SH + 28 + ASC * TT;
-    h = y + 30 + 23 * (Math.max(...JOBS.map((o) => o.lines.length)) - 1) + P;   // room for the longest, three lines
+    h = y + 30 + 23 * (Math.max(...JOBS.map((o) => o.lines.length)) - 1) + P;   // room for the longest
     body = `${pic}
 <text class="d" x="${r1(lx(x, j.title, TT, 'd'))}" y="${r1(y)}" font-size="${TT}" fill="${t.i}">${esc(j.title)}</text>
 ${j.lines.map((l, n) => `<text class="t" x="${r1(lx(x, l, 17, 't'))}" y="${r1(y + 30 + n * 23)}" font-size="17" fill="${t.i2}">${esc(l)}</text>`).join('')}`;
   }
-  return sheet(SHEET / 3, h, t, body, `${j.title}: ${j.lines.join(' ')}`, { bx, bw, gap: phone ? 8 : GAP.desk, rx: phone ? RAD.card : RAD.desk });
+  return sheet(SHEET / 3 * j.cols, h, t, body, `${j.title}: ${j.lines.join(' ')}`, { bx, bw, gap: phone ? 8 : GAP.desk, rx: phone ? RAD.card : RAD.desk });
 }
 
 // ------------------------------------------------------------------ write
@@ -261,5 +251,6 @@ for (const [mode, t] of Object.entries(THEMES)) {
   out(`hero-phone-${mode}`, hero(t, true));
   out(`workflow-${mode}`, workflow(t, false));
   out(`workflow-phone-${mode}`, workflow(t, true));
-  JOBS.forEach((j, k) => { out(`job-${j.id}-${mode}`, job(t, j, k, false)); out(`job-${j.id}-phone-${mode}`, job(t, j, k, true)); });
+  let k = 0;
+  for (const j of JOBS) { out(`job-${j.id}-${mode}`, job(t, j, k, false)); out(`job-${j.id}-phone-${mode}`, job(t, j, k, true)); k += j.cols; }
 }
