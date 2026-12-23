@@ -11,8 +11,7 @@
 // - text starts on the left inset by its ink (LSB below takes the glyph side bearings out).
 // - the prints in the hero and workflow are one size and one turn, so their ink boxes are the same,
 //   stand on one axis and touch the top, right and bottom insets.
-// - left of a print, the first line's cap or ascender touches the top inset and the last line sits on the
-//   bottom inset: the hero's last row by its baseline, the workflow chain by its pills.
+// - left of a print, the title and what sits under it are one block, centred on the print's middle.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const here = (p) => new URL(`../${p}`, import.meta.url);
@@ -37,8 +36,7 @@ const GUTTER = { desk: 24, phone: 47 };
 const RAD = { desk: 20, phone: 20, card: 40 };   // the card sheets draw at half the phone scale, so twice the radius
 
 // left side bearing of a line's first glyph, in em, measured from the rendered ink.
-// f and L are set by eye from there: f's stem sits in behind its crossbar, so a flat L on the same edge looks hung out
-const LSB = { d: { f: 0.005, L: 0.022, a: 0.015, w: 0.007, b: 0.03, T: 0 }, t: { G: 0.04, g: 0, l: 0.06, d: 0.02, a: 0.015, m: 0.03, c: 0.02, '/': 0 } };
+const LSB = { d: { G: 0.025, 'Ž': 0.01, w: 0.007, b: 0.03, T: 0 }, t: { G: 0.04, g: 0, l: 0.06, d: 0.02, a: 0.015, m: 0.03, c: 0.02, '/': 0 } };
 const lx = (x, s, size, f) => x - (LSB[f][s[0]] ?? 0) * size;
 const ASC = 0.758;   // the top of l, k, f in allo d and t, in em, measured
 const CAP = 0.7275;  // cap height, from the font
@@ -80,17 +78,18 @@ function print(t, href, cx, cy, pw, ph, turn, cls = '', id = '') {
 const PRINT = { desk: { pw: 141.5, ph: 177 }, phone: { pw: 190, ph: 237.5 } };
 
 // ------------------------------------------------------------------ the hero
-// his line, still. the prints shuffle like the hero's stack on the site.
-// each row is one piece of text: split up, the browser loses the kerning and the word gaps come out uneven.
-const ROWS = ['find what you Love,', 'Love what you do,', 'and do what you Love'];
+// his name and where the card goes. the prints shuffle like the hero's stack on the site.
+const NAME = ['Gintaras', 'Žilinskas'], SITE = 'gince.tech';
 const PRINTS = ['goofy', 'pout', 'finger', 'pull'];
 
-const rows = (t, x, y0, size, lead) => ROWS.map((row, r) =>
-  `<text class="d" x="${r1(lx(x, row, size, 'd'))}" y="${r1(y0 + r * lead)}" font-size="${size}" fill="${t.i}">${esc(row)}</text>`).join('\n');
-
-const NAME = 'Gintaras Žilinskas';
-const who = (t, x, y, size) =>
-  `<text class="t" x="${r1(lx(x, NAME, size, 't'))}" y="${r1(y)}" font-size="${size}" fill="${t.i}">${NAME}</text>`;
+// the button that says the card is a link: the address and an arrow going out
+function button(t, x, y, fs) {
+  const h = fs * PILL_H, pad = fs * 0.75, tw = width(SITE, fs, 't'), a = fs * 0.5, gap = fs * 0.45;
+  const ax = x + pad + tw + gap, w = pad * 2 + tw + gap + a;
+  return `<rect x="${r1(x)}" y="${r1(y - h * PILL_UP)}" width="${r1(w)}" height="${r1(h)}" rx="${r1(h / 2)}" fill="${t.pill}"/>
+<text class="t" x="${r1(x + pad)}" y="${r1(y)}" font-size="${fs}" fill="${t.pillInk}">${SITE}</text>
+<path d="M${r1(ax)} ${r1(y)}l${r1(a)} ${r1(-a)}m${r1(-a * 0.8)} 0h${r1(a * 0.8)}v${r1(a * 0.8)}" fill="none" stroke="${t.pillInk}" stroke-width="${r1(fs * 0.1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
 
 function stack(t, cx, cy, pw, ph) {
   const defs = `<defs>${PRINTS.map((p, k) => `<image id="i${k}" href="${art(`stack-${p}-480.webp`, 'image/webp')}" x="${-pw / 2}" y="${-ph / 2}" width="${pw}" height="${ph}" preserveAspectRatio="xMidYMid slice"/>`).join('')}</defs>`;
@@ -112,26 +111,27 @@ const deskPrint = () => {
 const phonePrint = () => { const { pw, ph } = PRINT.phone, r = reach(pw, ph); return { pw, ph, cx: IN.phone + r.x, ry: r.y }; };
 
 function hero(t, phone) {
-  const label = 'Gintaras Žilinskas. find what you Love, Love what you do, and do what you Love.';
+  const label = `${NAME.join(' ')}. ${SITE}`;
+  const line = (txt, x, y, size) => `<text class="d" x="${r1(lx(x, txt, size, 'd'))}" y="${r1(y)}" font-size="${size}" fill="${t.i}">${txt}</text>`;
   if (!phone) {
-    const P = IN.desk, p = deskPrint();
+    const P = IN.desk, p = deskPrint(), TS = 92, FS = 22, step = 44;
     const s = stack(t, p.cx, p.cy, p.pw, p.ph);
-    // the G's top on the top inset, the last row's baseline on the bottom inset
+    // name and button are one block, centred on the prints' middle
+    const block = ASC * TS + step + FS * PILL_H, nY = p.cy - block / 2 + ASC * TS;
     return sheet(SHEET, H, t, `<style>${s.css}</style>
-${who(t, P, P + CAP * 20, 20)}
-${rows(t, P, H - P - 2 * 56, 48, 56)}
+${line(NAME.join(' '), P, nY, TS)}
+${button(t, P, nY + step + FS * PILL_H * PILL_UP, FS)}
 ${s.out}`, label, { gap: GAP.desk, rx: RAD.desk });
   }
-  const W = 600, P = IN.phone, p = phonePrint(), GROUP = 32, RS = 54, LEAD = 64;
-  const whoY = P + CAP * 24;
-  const printTop = whoY + 0.2 * 24 + GROUP;             // below the descender of the name line
-  const rowsY = printTop + 2 * p.ry + GROUP + ASC * RS;
-  const h = rowsY + 2 * LEAD + P;
-  const s = stack(t, p.cx, printTop + p.ry, p.pw, p.ph);
+  const W = 600, P = IN.phone, p = phonePrint(), GROUP = 32, TS = 100, LEAD = 104, FS = 28;
+  const nY = P + 2 * p.ry + GROUP + ASC * TS;
+  const bY = nY + LEAD + 40 + FS * PILL_H * PILL_UP;
+  const h = bY + FS * PILL_H * (1 - PILL_UP) + P;
+  const s = stack(t, p.cx, P + p.ry, p.pw, p.ph);
   return sheet(W, h, t, `<style>${s.css}</style>
-${who(t, P, whoY, 24)}
 ${s.out}
-${rows(t, P, rowsY, RS, LEAD)}`, label, { gap: GAP.phone, rx: RAD.phone });
+${NAME.map((n, k) => line(n, P, nY + k * LEAD, TS)).join('\n')}
+${button(t, P, bY, FS)}`, label, { gap: GAP.phone, rx: RAD.phone });
 }
 
 // ------------------------------------------------------------------ workflow, the main thing

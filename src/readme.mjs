@@ -8,7 +8,7 @@ const pic = (name, alt, w) => `<picture><source media="(max-width: 600px) and (p
 const link = (href, inner) => `<a href="${href}">${inner}</a>`;
 
 const md = [
-  link('https://www.gince.tech', pic('hero', 'Gintaras Žilinskas. find what you Love, Love what you do, and do what you Love.')),
+  link('https://www.gince.tech', pic('hero', 'Gintaras Žilinskas. gince.tech')),
   link('https://github.com/gntrs/workflow', pic('workflow', 'workflow: let him (agent) /cook. skills for claude code that plan, build, review themselves and stop for your yes')),
   JOBS.map((j) => link(j.href, pic(`job-${j.id}`, `${j.title}: ${j.lines.join(', ')}`, j.cols === 2 ? '66.66%' : '33.33%'))).join(''),
 ].join('\n') + '\n';
